@@ -26,7 +26,7 @@ type BlogPost = {
   title?: LocaleField
   category?: LocaleField
   author?: LocaleField
-  tags?: string[]
+  tags?: LocaleField[]
   excerpt?: LocaleField
   content?: PortableTextBlock[] | string
   contentAr?: PortableTextBlock[]
@@ -337,9 +337,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             <span className="text-sm uppercase tracking-widest text-[#DFBA67] mr-2">
               {tagsLabel}
             </span>
-            {post.tags.map((tag) => (
+            {post.tags.map(L).filter(Boolean).map((tag, i) => (
               <span
-                key={tag}
+                key={`${tag}-${i}`}
                 className="bg-white/[0.08] border border-white/10 text-[#D6D8E0] text-sm px-3 py-1 rounded-full"
               >
                 {tag}
