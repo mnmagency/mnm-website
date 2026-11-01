@@ -29,6 +29,7 @@ type BlogPost = {
   tags?: string[]
   excerpt?: LocaleField
   content?: PortableTextBlock[] | string
+  contentAr?: PortableTextBlock[]
   publishedAt?: string
   _updatedAt?: string
   image?: ImageRef
@@ -49,7 +50,8 @@ type RelatedPost = {
   image?: ImageRef
 }
 
-const portableTextComponents: PortableTextComponents = {
+function portableTextComponents(locale: 'en' | 'ar'): PortableTextComponents {
+  return {
   block: {
     h2: ({ children }) => (
       <h2 className="text-3xl md:text-4xl font-bold mt-12 mb-5 text-white">
@@ -109,24 +111,27 @@ const portableTextComponents: PortableTextComponents = {
     ),
   },
   types: {
-    image: ({ value }: { value: { asset?: { url?: string }; alt?: string; caption?: string } }) => {
+    image: ({ value }: { value: { asset?: { url?: string }; alt?: LocaleField; caption?: LocaleField } }) => {
       if (!value?.asset?.url) return null
+      const caption = localize(value.caption, locale)
       return (
         <figure className="my-10">
           <img
             src={value.asset.url}
-            alt={value.alt || ''}
+            alt={localize(value.alt, locale) || ''}
+            loading="lazy"
             className="w-full rounded-2xl"
           />
-          {value.caption && (
+          {caption && (
             <figcaption className="text-sm text-[#8A95A5] mt-3 text-center">
-              {value.caption}
+              {caption}
             </figcaption>
           )}
         </figure>
       )
     },
   },
+  }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -178,7 +183,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           author,
           tags,
           excerpt,
-          content,
+          // Inline images need their asset URL resolved to render.
+          "content": select(
+            defined(content[0]) => content[]{ ..., _type == "image" => { ..., asset->{url} } },
+            content
+          ),
+          "contentAr": contentAr[]{ ..., _type == "image" => { ..., asset->{url} } },
           publishedAt,
           image{ asset->{url} }
         },
@@ -228,7 +238,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   // `content` is portable text after the Phase 3-C migration. During the brief
   // window between schema deployment and migration completion it may still be
   // a string — render it as a single paragraph in that case so nothing breaks.
-  const isPortable = Array.isArray(post.content)
+  // Arabic pages use the Arabic body when one exists, else the English one.
+  const body = locale === 'ar' && post.contentAr && post.contentAr.length > 0 ? post.contentAr : post.content
+  const isPortable = Array.isArray(body)
 
   const blogLd = {
     '@context': 'https://schema.org',
@@ -310,12 +322,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <div className="bg-white/[0.06] border border-white/10 rounded-3xl p-8 md:p-12">
           {isPortable ? (
             <PortableText
-              value={post.content as PortableTextBlock[]}
-              components={portableTextComponents}
+              value={body as PortableTextBlock[]}
+              components={portableTextComponents(locale)}
             />
           ) : (
             <p className="text-lg text-[#D6D8E0] leading-relaxed whitespace-pre-line">
-              {post.content as string}
+              {body as string}
             </p>
           )}
         </div>
