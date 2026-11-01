@@ -10,7 +10,7 @@ import { getLocale } from '@/lib/locale-server'
 
 export const revalidate = 60
 
-type ImageRef = { asset?: { url?: string } }
+type ImageRef = { asset?: { url?: string }; alt?: LocaleField }
 
 type PortableTextBlock = {
   _type?: string
@@ -190,7 +190,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           ),
           "contentAr": contentAr[]{ ..., _type == "image" => { ..., asset->{url} } },
           publishedAt,
-          image{ asset->{url} }
+          image{ alt, asset->{url} }
         },
         "related": *[
           _type == "blog"
@@ -304,7 +304,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <div className="relative w-full h-[240px] sm:h-[320px] lg:h-[460px] rounded-3xl overflow-hidden mb-12">
             <Image
               src={post.image.asset.url}
-              alt={title || 'Blog featured image'}
+              alt={localize(post.image.alt, locale) || title || 'Blog featured image'}
               fill
               priority
               sizes="(max-width: 1280px) 100vw, 1200px"
