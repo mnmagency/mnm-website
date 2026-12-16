@@ -3,6 +3,7 @@ import Footer from '@/app/components/Footer'
 import FloatingAuditCta from '@/app/components/FloatingAuditCta'
 import FloatingWhatsAppCta, { type WhatsAppRoute } from '@/app/components/FloatingWhatsAppCta'
 import TrackingScripts from '@/app/components/TrackingScripts'
+import CelebrationIntro from '@/app/components/CelebrationIntro'
 import { localize } from '@/lib/locale'
 import { getLocale } from '@/lib/locale-server'
 import { client } from '@/lib/sanity'
@@ -215,6 +216,16 @@ export default async function PageLayout({
           matchPaths?: string[]
         }>
       }
+      celebrationIntro?: {
+        enabled?: boolean
+        startDate?: string
+        endDate?: string
+        durationSeconds?: number
+        eyebrow?: { en?: string; ar?: string } | string
+        title?: { en?: string; ar?: string } | string
+        message?: { en?: string; ar?: string } | string
+        skipLabel?: { en?: string; ar?: string } | string
+      }
     }) | null
   >(`
     *[_type == "navigation"][0]{
@@ -227,6 +238,10 @@ export default async function PageLayout({
       whatsapp{
         enabled, defaultNumber, defaultMessage,
         routes[]{ label, number, message, matchPaths }
+      },
+      celebrationIntro{
+        enabled, startDate, endDate, durationSeconds,
+        eyebrow, title, message, skipLabel
       }
     }
   `)
@@ -243,6 +258,7 @@ export default async function PageLayout({
   const waEnabled = wa?.enabled !== false // default to enabled if the field is missing
 
   const organizationSchema = buildOrganizationSchema(nav)
+  const ci = nav?.celebrationIntro
 
   // Pull the GTM container ID separately so we can inject the required
   // <noscript> iframe in <body> too (Google's official install spec).
@@ -284,6 +300,21 @@ export default async function PageLayout({
           </noscript>
         )}
 
+        {ci?.enabled && (
+          <CelebrationIntro
+            enabled
+            startDate={ci.startDate}
+            endDate={ci.endDate}
+            durationSeconds={ci.durationSeconds}
+            eyebrow={localize(ci.eyebrow, locale) || undefined}
+            title={localize(ci.title, locale) || undefined}
+            message={localize(ci.message, locale) || undefined}
+            skipLabel={localize(ci.skipLabel, locale) || undefined}
+            logoUrl={nav?.logo?.asset?.url}
+            brandName={nav?.brandName}
+            rtl={locale === 'ar'}
+          />
+        )}
         <Header />
         <FloatingAuditCta />
         <FloatingWhatsAppCta
