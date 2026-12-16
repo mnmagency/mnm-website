@@ -26,7 +26,8 @@ const geistMono = Geist_Mono({
 const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  // No weight list: Cairo is a variable font, so every weight loads anyway,
+  // and a list (400;500;...) breaks Turbopack's Google font loader on Vercel.
   display: "swap",
 });
 
